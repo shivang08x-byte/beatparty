@@ -67,7 +67,6 @@ otpBoxes.forEach((box, idx) => {
   });
 });
 
-// UPI Support / Tip Jar Modal
 function updateUpiPayment(amount) {
   const amtParam = amount ? `&am=${encodeURIComponent(amount)}` : "";
   const upiUri = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(BRAND_NAME)}${amtParam}&cu=INR&tn=${encodeURIComponent("Support BeatParty")}`;
@@ -104,7 +103,6 @@ $("copyUpiBtn").addEventListener("click", async () => {
   catch (_) { toast(`UPI ID: ${UPI_ID}`); }
 });
 
-// Local MP3 Upload
 $("mp3UploadBtn").addEventListener("click", async () => {
   await ensureAudioContext(false);
   $("mp3Input").click();
