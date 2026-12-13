@@ -77,9 +77,9 @@ function updateUpiPayment(amount) {
 
 function openSupportModal() {
   document.querySelectorAll(".amt-pill").forEach(b => b.classList.remove("active"));
-  const first = document.querySelector('.amt-pill[data-amt="29"]');
+  const first = document.querySelector('.amt-pill[data-amt="9"]');
   if (first) first.classList.add("active");
-  updateUpiPayment("29");
+  updateUpiPayment("9");
   $("supportModal").classList.remove("hidden");
 }
 
