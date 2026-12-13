@@ -1,6 +1,9 @@
 const socket = io();
 const $ = id => document.getElementById(id);
 
+const UPI_ID = "shivang08x@okicici";
+const BRAND_NAME = "BeatParty";
+
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 let gainNode = null;
@@ -32,7 +35,7 @@ function randomUsername() {
   return `${ADJ[Math.floor(Math.random() * ADJ.length)]}-${NOUN[Math.floor(Math.random() * NOUN.length)]}`;
 }
 
-$("usernameInput").value = sessionStorage.getItem("syncbeatDisplayName") || randomUsername();
+$("usernameInput").value = sessionStorage.getItem("beatpartyDisplayName") || randomUsername();
 $("regenNameBtn").addEventListener("click", () => {
   $("usernameInput").value = randomUsername();
 });
@@ -62,6 +65,90 @@ otpBoxes.forEach((box, idx) => {
     const nextIdx = Math.min(5, pasted.trim().length);
     otpBoxes[nextIdx].focus();
   });
+});
+
+// UPI Support / Tip Jar Modal
+function updateUpiPayment(amount) {
+  const amtParam = amount ? `&am=${encodeURIComponent(amount)}` : "";
+  const upiUri = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(BRAND_NAME)}${amtParam}&cu=INR&tn=${encodeURIComponent("Support BeatParty")}`;
+  $("upiPayLink").href = upiUri;
+  $("upiPayLink").textContent = amount ? `Pay ₹${amount} via UPI App` : "Open UPI App";
+  $("upiQrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+}
+
+function openSupportModal() {
+  document.querySelectorAll(".amt-pill").forEach(b => b.classList.remove("active"));
+  const first = document.querySelector('.amt-pill[data-amt="29"]');
+  if (first) first.classList.add("active");
+  updateUpiPayment("29");
+  $("supportModal").classList.remove("hidden");
+}
+
+["supportBtn", "landingSupportBtn", "sessionSupportBtn"].forEach(id => {
+  const el = $(id);
+  if (el) el.addEventListener("click", openSupportModal);
+});
+$("closeSupportBtn").addEventListener("click", () => $("supportModal").classList.add("hidden"));
+$("supportModal").addEventListener("click", e => {
+  if (e.target === $("supportModal")) $("supportModal").classList.add("hidden");
+});
+document.querySelectorAll(".amt-pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".amt-pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    updateUpiPayment(btn.dataset.amt);
+  });
+});
+$("copyUpiBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(UPI_ID); toast("UPI ID copied!"); }
+  catch (_) { toast(`UPI ID: ${UPI_ID}`); }
+});
+
+// Local MP3 Upload
+$("mp3UploadBtn").addEventListener("click", async () => {
+  await ensureAudioContext(false);
+  $("mp3Input").click();
+});
+
+$("mp3Input").addEventListener("change", async e => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  if (file.size > 12 * 1024 * 1024) {
+    return toast("File 12MB se chhoti honi chahiye.");
+  }
+  $("mp3UploadBtn").disabled = true;
+  $("mp3UploadBtn").textContent = "Uploading…";
+  $("searchMessage").textContent = `Uploading ${file.name}…`;
+
+  try {
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      headers: { "Content-Type": file.type || "audio/mpeg" },
+      body: file
+    });
+    const data = await res.json();
+    if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
+
+    const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
+    const track = {
+      trackId: `local_${data.id}`,
+      audioUrl: data.url,
+      title: cleanTitle,
+      artist: "Uploaded MP3",
+      thumbnail: ""
+    };
+    socket.emit("music:playNow", track, r => {
+      if (r?.ok) toast("Uploaded MP3 playing for everyone!");
+    });
+    $("searchMessage").textContent = `Uploaded: ${cleanTitle}`;
+  } catch (err) {
+    $("searchMessage").textContent = err.message;
+    toast("MP3 upload fail ho gaya.");
+  } finally {
+    $("mp3UploadBtn").disabled = false;
+    $("mp3UploadBtn").textContent = "📁 Upload MP3";
+  }
 });
 
 function setupBackgroundBridge() {
@@ -127,9 +214,9 @@ function updateMediaSessionMetadata(track) {
         ]
       : [];
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title || "SyncBeat Audio",
-      artist: track.artist || "SyncBeat Room",
-      album: `Room #${roomCode || "SyncBeat"}`,
+      title: track.title || "BeatParty Audio",
+      artist: track.artist || "BeatParty Room",
+      album: `Room #${roomCode || BRAND_NAME}`,
       artwork
     });
 
@@ -352,8 +439,10 @@ async function loadAndDecodeTrack(track, state) {
 
   try {
     await ensureAudioContext(false);
-    const proxyUrl = `/api/audio?u=${encodeURIComponent(track.audioUrl)}`;
-    const res = await fetch(proxyUrl, { signal: loadController.signal });
+    const fetchUrl = track.audioUrl.startsWith("/")
+      ? track.audioUrl
+      : `/api/audio?u=${encodeURIComponent(track.audioUrl)}`;
+    const res = await fetch(fetchUrl, { signal: loadController.signal });
     if (!res.ok) throw new Error("Audio load failed");
     const arrayBuf = await res.arrayBuffer();
     if (!currentState || currentState.currentTrackId !== track.trackId) return;
@@ -395,8 +484,8 @@ async function createRoom() {
   socket.emit("room:create", { name }, result => {
     if (!result?.ok) return toast(result?.error || "Could not create room.");
     roomCode = result.code;
-    sessionStorage.setItem("syncbeatRoomCode", roomCode);
-    sessionStorage.setItem("syncbeatDisplayName", name);
+    sessionStorage.setItem("beatpartyRoomCode", roomCode);
+    sessionStorage.setItem("beatpartyDisplayName", name);
     showRoom();
     toast("Room created! Share code with your friend.");
   });
@@ -410,8 +499,8 @@ async function joinRoom() {
   socket.emit("room:join", { code, name }, result => {
     if (!result?.ok) return toast(result?.error || "Could not join room.");
     roomCode = code;
-    sessionStorage.setItem("syncbeatRoomCode", roomCode);
-    sessionStorage.setItem("syncbeatDisplayName", name);
+    sessionStorage.setItem("beatpartyRoomCode", roomCode);
+    sessionStorage.setItem("beatpartyDisplayName", name);
     showRoom();
     if (result.state) renderState(result.state);
     toast("Joined room in sync!");
@@ -553,7 +642,7 @@ function renderState(state) {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
     $("playbackStatus").textContent = "Waiting…";
     $("nowTitle").textContent = "Nothing playing yet";
-    $("nowArtist").textContent = "Search any song below to play together";
+    $("nowArtist").textContent = "Search any song or upload an MP3 below";
     $("miniTitle").textContent = "No track";
     $("coverArt").classList.add("hidden");
     $("coverPlaceholder").classList.remove("hidden");
@@ -762,7 +851,7 @@ $("copyCodeBtn").addEventListener("click", async () => {
 $("shareBtn").addEventListener("click", async () => {
   const url = `${location.origin}/?room=${roomCode}`;
   try {
-    if (navigator.share) await navigator.share({ title: "Join my SyncBeat room", text: `Room code: ${roomCode}`, url });
+    if (navigator.share) await navigator.share({ title: "Join my BeatParty room", text: `Room code: ${roomCode}`, url });
     else { await navigator.clipboard.writeText(url); toast("Invite link copied!"); }
   } catch (_) {}
 });
@@ -779,7 +868,7 @@ $("leaveBtn").addEventListener("click", () => {
   roomCode = null;
   currentState = null;
   lastAppliedTrackId = null;
-  sessionStorage.removeItem("syncbeatRoomCode");
+  sessionStorage.removeItem("beatpartyRoomCode");
   showLanding();
 });
 
@@ -810,8 +899,8 @@ socket.on("spatial:state", sp => {
 });
 
 socket.on("connect", () => {
-  const savedCode = sessionStorage.getItem("syncbeatRoomCode");
-  const savedName = sessionStorage.getItem("syncbeatDisplayName") || randomUsername();
+  const savedCode = sessionStorage.getItem("beatpartyRoomCode");
+  const savedName = sessionStorage.getItem("beatpartyDisplayName") || randomUsername();
   if (savedCode && !roomCode) {
     socket.emit("room:join", { code: savedCode, name: savedName }, result => {
       if (result?.ok) {
@@ -819,7 +908,7 @@ socket.on("connect", () => {
         showRoom();
         renderState(result.state);
       } else {
-        sessionStorage.removeItem("syncbeatRoomCode");
+        sessionStorage.removeItem("beatpartyRoomCode");
       }
     });
   }
