@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SyncBeat — Multi-Device Audio Sync</title>
+  <title>BeatParty — Multi-Device Audio Sync</title>
   <style>
     :root {
       --bg: #050508;
@@ -15,6 +15,8 @@
       --accent: #10b981;
       --accent-soft: rgba(16, 185, 129, 0.16);
       --accent-glow: rgba(16, 185, 129, 0.35);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.15);
       --danger: #f87171;
       --radius: 18px;
     }
@@ -36,6 +38,7 @@
       z-index: 0;
     }
     .hidden { display: none !important; }
+    a { color: inherit; text-decoration: none; }
     button {
       font-family: inherit;
       cursor: pointer;
@@ -50,8 +53,11 @@
       position: relative;
       z-index: 1;
       min-height: 100vh;
-      display: grid;
-      place-items: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
       padding: 24px 16px;
     }
     .landing-card {
@@ -60,7 +66,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 32px 24px;
+      padding: 30px 24px;
       text-align: center;
       box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
     }
@@ -192,6 +198,35 @@
       background: var(--border);
     }
 
+    /* CREATOR FOOTER */
+    .creator-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .creator-link {
+      color: var(--text);
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .creator-link:hover { border-color: var(--accent); color: var(--accent); }
+    .support-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: var(--gold-soft);
+      color: #fcd34d;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     /* STEP 2: ROOM INTERFACE */
     .room-shell {
       position: relative;
@@ -209,7 +244,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 12px 16px;
+      padding: 12px 14px;
       background: rgba(5, 5, 8, 0.92);
       backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
@@ -221,42 +256,47 @@
     }
     .brand-mini {
       font-weight: 800;
-      font-size: 15px;
+      font-size: 14.5px;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
     .code-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
+      gap: 4px;
+      padding: 6px 9px;
       border-radius: 999px;
       background: var(--card-2);
       border: 1px solid var(--border);
       color: var(--text);
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .copy-hint {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--accent);
       font-weight: 700;
       padding-left: 4px;
       border-left: 1px solid var(--border);
     }
     .icon-btn {
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
     }
     .accent-btn {
       border-color: rgba(16, 185, 129, 0.4);
       background: rgba(16, 185, 129, 0.14);
       color: var(--accent);
+    }
+    .gold-btn {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: var(--gold-soft);
+      color: #fcd34d;
     }
     .danger-btn {
       border-color: rgba(248, 113, 113, 0.35);
@@ -364,7 +404,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 10px;
     }
     .panel-head h3 { font-size: 15.5px; }
@@ -372,7 +412,7 @@
     .muted-small { font-size: 13px; color: var(--muted); line-height: 1.45; }
     .muted-xs { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
-    /* SEARCH & LISTS */
+    /* SEARCH & MP3 UPLOAD */
     .search-row, .chat-input-row { display: flex; align-items: center; gap: 8px; }
     .search-row input, .chat-input-row input {
       flex: 1;
@@ -403,6 +443,15 @@
       padding: 0 13px;
       border-radius: 999px;
       font-size: 12px;
+    }
+    .upload-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
     }
     .track-list, .members-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .track-item {
@@ -699,7 +748,7 @@
     .vol-wrap { display: flex; align-items: center; gap: 6px; width: 92px; flex-shrink: 0; }
     .vol-emoji { font-size: 13px; }
 
-    /* MODAL & TOAST */
+    /* MODALS & UPI SUPPORT */
     .modal {
       position: fixed;
       inset: 0;
@@ -712,7 +761,7 @@
     }
     .modal-box {
       width: 100%;
-      max-width: 320px;
+      max-width: 340px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -726,7 +775,43 @@
       display: inline-block;
       margin: 12px auto;
     }
-    .qr-frame img { width: 200px; height: 200px; display: block; }
+    .qr-frame img { width: 190px; height: 190px; display: block; }
+    .amt-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 12px 0 6px;
+    }
+    .amt-pill {
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .amt-pill.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      color: #fcd34d;
+    }
+    .upi-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-upi-pay {
+      display: block;
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      background: var(--gold);
+      color: #1a1000;
+      font-weight: 800;
+      font-size: 14px;
+    }
     .toast {
       position: fixed;
       top: 64px;
@@ -754,7 +839,7 @@
 <body>
   <div class="ambient-bg"></div>
 
-  <!-- STEP 1: JOIN OR CREATE SCREEN -->
+  <!-- STEP 1: LANDING SCREEN -->
   <main id="landing" class="landing-screen">
     <div class="landing-card">
       <div class="live-pill">
@@ -762,8 +847,8 @@
         <span><strong id="globalListeners">1</strong> listening now</span>
       </div>
 
-      <h1 class="logo-title">SyncBeat</h1>
-      <p class="logo-sub">Join a room to listen together in real-time sync</p>
+      <h1 class="logo-title">BeatParty</h1>
+      <p class="logo-sub">Turn friends' phones into a real-time synced sound system</p>
 
       <div class="code-section">
         <label class="micro-label">ENTER 6-DIGIT ROOM CODE</label>
@@ -789,13 +874,20 @@
 
       <button id="createBtn" class="btn-primary" type="button">＋ Create new room</button>
     </div>
+
+    <div class="creator-bar">
+      <a class="creator-link" href="https://instagram.com/___shivang_thakur___" target="_blank" rel="noopener">
+        Built by @___shivang_thakur___
+      </a>
+      <button id="landingSupportBtn" class="support-pill" type="button">☕ Support via UPI</button>
+    </div>
   </main>
 
   <!-- STEP 2: ROOM INTERFACE -->
   <div id="room" class="room-shell hidden">
     <header class="room-topbar">
       <div class="topbar-left">
-        <span class="brand-mini"><span class="pulse-dot"></span> SyncBeat</span>
+        <span class="brand-mini"><span class="pulse-dot"></span> BeatParty</span>
         <button id="copyCodeBtn" class="code-pill" type="button" title="Copy room code">
           <span>#</span>
           <strong id="roomCodeDisplay">------</strong>
@@ -803,6 +895,7 @@
         </button>
       </div>
       <div class="topbar-right">
+        <button id="supportBtn" class="icon-btn gold-btn" type="button" title="Support BeatParty">☕ Tip</button>
         <button id="qrBtn" class="icon-btn" type="button">QR</button>
         <button id="syncNowBtn" class="icon-btn accent-btn" type="button">🔄 Sync</button>
         <button id="leaveBtn" class="icon-btn danger-btn" type="button">Leave</button>
@@ -825,7 +918,7 @@
             <div class="now-info">
               <div class="hq-tag">⚡ HQ AUDIO SYNC</div>
               <h2 id="nowTitle">Nothing playing yet</h2>
-              <p id="nowArtist">Search any song below to play together</p>
+              <p id="nowArtist">Search any song or upload an MP3 below</p>
             </div>
           </div>
           <canvas id="visualizerCanvas" width="480" height="38"></canvas>
@@ -833,7 +926,9 @@
 
         <div class="panel-card">
           <div class="panel-head">
-            <h3>Search Songs</h3>
+            <h3>Search or Upload</h3>
+            <button id="mp3UploadBtn" class="upload-btn" type="button">📁 Upload MP3</button>
+            <input id="mp3Input" type="file" accept="audio/*" hidden />
           </div>
           <div class="search-row">
             <input id="searchInput" type="text" placeholder="Search Bollywood, Punjabi, English songs…" />
@@ -875,6 +970,16 @@
             <span id="memberCount" class="mini-badge">0</span>
           </div>
           <div id="membersList" class="members-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3>Like BeatParty?</h3>
+              <p class="muted-xs">Built by <a href="https://instagram.com/___shivang_thakur___" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">@___shivang_thakur___</a> · Need a custom web app? DM on Instagram!</p>
+            </div>
+            <button id="sessionSupportBtn" class="support-pill" type="button">☕ Support</button>
+          </div>
         </div>
       </section>
 
@@ -939,6 +1044,7 @@
     </footer>
   </div>
 
+  <!-- ROOM QR MODAL -->
   <div id="qrModal" class="modal hidden">
     <div class="modal-box">
       <div class="panel-head">
@@ -949,6 +1055,33 @@
         <img id="qrImage" alt="Room QR Code" />
       </div>
       <p class="muted-small">Room code: <strong id="qrCodeText"></strong></p>
+    </div>
+  </div>
+
+  <!-- UPI SUPPORT / TIP JAR MODAL -->
+  <div id="supportModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="panel-head">
+        <h3>☕ Support BeatParty</h3>
+        <button id="closeSupportBtn" class="icon-btn" type="button">✕</button>
+      </div>
+      <p class="muted-small">Enjoying synced music with friends? Support the creator to keep BeatParty free & fast!</p>
+
+      <div class="amt-row">
+        <button class="amt-pill active" data-amt="29" type="button">₹29</button>
+        <button class="amt-pill" data-amt="49" type="button">₹49</button>
+        <button class="amt-pill" data-amt="99" type="button">₹99</button>
+        <button class="amt-pill" data-amt="" type="button">Any</button>
+      </div>
+
+      <div class="qr-frame">
+        <img id="upiQrImage" alt="UPI QR Code" />
+      </div>
+
+      <div class="upi-actions">
+        <a id="upiPayLink" class="btn-upi-pay" href="#">Pay via UPI App</a>
+        <button id="copyUpiBtn" class="btn-outline" type="button">Copy UPI: shivang08x@okicici</button>
+      </div>
     </div>
   </div>
 
