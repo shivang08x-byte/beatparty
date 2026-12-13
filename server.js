@@ -13,7 +13,6 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const rooms = new Map();
 
-// In-memory store for uploaded local MP3s (auto-cleaned to stay safe on Render Free 512MB RAM)
 const localUploads = new Map();
 const MAX_LOCAL_FILES = 12;
 
@@ -33,7 +32,6 @@ function cleanupUploads() {
   }
 }
 
-// Local MP3 Upload Endpoint (No extra npm packages needed)
 app.post("/api/upload", express.raw({ type: "*/*", limit: "12mb" }), (req, res) => {
   if (!req.body || !req.body.length) {
     return res.status(400).json({ error: "Empty audio file." });
@@ -348,4 +346,128 @@ io.on("connection", socket => {
     const room = getRoom(socket);
     if (!room) return callback({ ok: false, error: "Join a room first." });
     const item = buildTrackItem(track, room.members.get(socket.id)?.name || "Listener");
-    if (!item) return callback({ ok: false
+    if (!item) return callback({ ok: false, error: "Invalid song data." });
+    room.queue.push(item);
+    if (!room.currentTrackId) playNext(room);
+    else broadcast(room);
+    callback({ ok: true });
+  });
+
+  socket.on("music:playNow", (track, callback = () => {}) => {
+    const room = getRoom(socket);
+    if (!room) return callback({ ok: false, error: "Join a room first." });
+    const item = buildTrackItem(track, room.members.get(socket.id)?.name || "Listener");
+    if (!item) return callback({ ok: false, error: "Invalid song data." });
+    startCurrent(room, item);
+    callback({ ok: true });
+  });
+
+  socket.on("queue:play", (itemId, callback = () => {}) => {
+    const room = getRoom(socket);
+    if (!room) return callback({ ok: false, error: "Join a room first." });
+    const idx = room.queue.findIndex(t => t.id === itemId);
+    if (idx === -1) return callback({ ok: false, error: "Song not found in queue." });
+    const [track] = room.queue.splice(idx, 1);
+    startCurrent(room, track);
+    callback({ ok: true });
+  });
+
+  socket.on("queue:remove", (itemId, callback = () => {}) => {
+    const room = getRoom(socket);
+    if (!room) return callback({ ok: false });
+    room.queue = room.queue.filter(t => t.id !== itemId);
+    broadcast(room);
+    callback({ ok: true });
+  });
+
+  socket.on("spatial:update", ({ enabled, x, y } = {}) => {
+    const room = getRoom(socket);
+    if (!room) return;
+    if (typeof enabled === "boolean") room.spatial.enabled = enabled;
+    if (typeof x === "number") room.spatial.x = Math.max(0.05, Math.min(0.95, x));
+    if (typeof y === "number") room.spatial.y = Math.max(0.05, Math.min(0.95, y));
+    io.to(room.code).emit("spatial:state", room.spatial);
+  });
+
+  socket.on("host:play", callback => {
+    const room = getRoom(socket);
+    if (!room) return callback?.({ ok: false, error: "Join a room first." });
+    if (!room.currentTrackId && room.queue.length) {
+      playNext(room);
+      return callback?.({ ok: true });
+    }
+    if (!room.currentTrackId) return callback?.({ ok: false, error: "Add a song first." });
+    const at = Date.now() + 350;
+    room.isPlaying = true;
+    room.startedAt = at - (room.pausedAt || 0) * 1000;
+    room.scheduledAt = at;
+    room.pausedAt = 0;
+    broadcast(room);
+    callback?.({ ok: true });
+  });
+
+  socket.on("host:pause", callback => {
+    const room = getRoom(socket);
+    if (!room) return callback?.({ ok: false, error: "Join a room first." });
+    if (room.isPlaying) room.pausedAt = positionAt(room);
+    room.isPlaying = false;
+    room.scheduledAt = Date.now();
+    broadcast(room);
+    callback?.({ ok: true });
+  });
+
+  socket.on("host:next", (payload, callback) => {
+    const cb = typeof payload === "function" ? payload : callback;
+    const endedTrackId = typeof payload === "string" ? payload : null;
+    const room = getRoom(socket);
+    if (!room) return cb?.({ ok: false, error: "Join a room first." });
+    if (endedTrackId && room.currentTrackId !== endedTrackId) {
+      return cb?.({ ok: true });
+    }
+    playNext(room);
+    cb?.({ ok: true });
+  });
+
+  socket.on("host:seek", (seconds, callback) => {
+    const room = getRoom(socket);
+    if (!room) return callback?.({ ok: false, error: "Join a room first." });
+    if (!room.currentTrackId) return callback?.({ ok: false, error: "No song is playing." });
+    const position = Math.max(0, Math.min(Number(seconds) || 0, 21600));
+    const at = Date.now() + 250;
+    if (room.isPlaying) {
+      room.startedAt = at - position * 1000;
+      room.scheduledAt = at;
+    } else {
+      room.pausedAt = position;
+      room.scheduledAt = at;
+    }
+    broadcast(room);
+    callback?.({ ok: true });
+  });
+
+  socket.on("room:sync", () => {
+    const room = getRoom(socket);
+    if (room) socket.emit("room:state", safeRoom(room));
+  });
+
+  socket.on("disconnect", () => {
+    const room = getRoom(socket);
+    if (!room) return;
+    room.members.delete(socket.id);
+    arrangeMembers(room);
+    if (room.members.size === 0) {
+      setTimeout(() => {
+        const current = rooms.get(room.code);
+        if (current && current.members.size === 0) rooms.delete(room.code);
+        broadcastStats();
+      }, 60_000);
+    }
+    broadcast(room);
+    broadcastStats();
+  });
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`BeatParty is running on port ${PORT}`);
+});
+// END OF SERVER.JS
