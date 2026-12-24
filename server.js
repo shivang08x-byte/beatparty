@@ -171,18 +171,24 @@ function playNext(room) {
 
 async function searchHQAudio(q) {
   const endpoints = [
+    `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=12`,
     `https://saavn.dev/api/search/songs?query=${encodeURIComponent(q)}&limit=12`,
+    `https://jiosaavn-api-2-harsh-patel.vercel.app/api/search/songs?query=${encodeURIComponent(q)}&limit=12`,
     `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(q)}&limit=12`
   ];
+
   for (const endpoint of endpoints) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
-      const res = await fetch(endpoint, { signal: controller.signal });
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const res = await fetch(endpoint, {
+        signal: controller.signal,
+        headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" }
+      });
       clearTimeout(timer);
       if (!res.ok) continue;
       const json = await res.json();
-      const rawList = json?.data?.results || [];
+      const rawList = json?.data?.results || json?.results || [];
       if (!rawList.length) continue;
 
       const results = rawList
@@ -211,7 +217,29 @@ async function searchHQAudio(q) {
       if (results.length) return results;
     } catch (_) {}
   }
-  return null;
+
+  // Fallback: Official iTunes API (100% uptime)
+  try {
+    const res = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=12`
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const results = (json.results || [])
+        .filter(item => item.previewUrl)
+        .map(item => ({
+          trackId: `it_${item.trackId}`,
+          audioUrl: item.previewUrl,
+          title: item.trackName || "Untitled",
+          artist: `${item.artistName || "Unknown"} (Preview)`,
+          thumbnail: (item.artworkUrl100 || "").replace("100x100", "300x300"),
+          duration: Math.round((item.trackTimeMillis || 30000) / 1000)
+        }));
+      if (results.length) return results;
+    }
+  } catch (_) {}
+
+  return [];
 }
 
 app.get("/api/search", async (req, res) => {
@@ -219,9 +247,6 @@ app.get("/api/search", async (req, res) => {
   if (!q) return res.status(400).json({ error: "Enter a song or artist name." });
 
   const results = await searchHQAudio(q);
-  if (!results) {
-    return res.status(502).json({ error: "Search server busy hai, 2 second baad dobara try karo." });
-  }
   return res.json({ results });
 });
 
